@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kino — Catálogo de Cinema</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --text: #f0ede8;
+    --text-muted: #8a8799;
+    --red: #e05252;
+    --green: #52c97a;
+    --blue: #5284e0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    padding: 2rem 4rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--gold);
+  }
+
+  .logo span {
+    color: var(--text);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  nav {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  nav button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+
+  nav button:hover, nav button.active {
+    color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+
+  /* MAIN */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 3rem 4rem;
+  }
+
+  /* SECTIONS */
+  .section { display: none; animation: fadeIn 0.4s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* PAGE TITLE */
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 0.5rem;
+  }
+
+  .page-title em {
+    color: var(--gold);
+    font-style: italic;
+  }
+
+  .page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 3rem;
+  }
+
+  /* CARDS GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .movie-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .movie-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(201,168,76,0.12);
+  }
+
+  .movie-poster {
+    width: 100%;
+    aspect-ratio: 2/3;
+    object-fit: cover;
+    background: var(--surface2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    font-size: 2rem;
+  }
+
+  .movie-poster img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .movie-info {
+    padding: 0.875rem;
+  }
+
+  .movie-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0.35rem;
+  }
+
+  .movie-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .movie-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--gold);
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-top: 0.4rem;
+  }
+
+  .movie-card .add-btn {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    background: rgba(10,10,15,0.85);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .movie-card:hover .add-btn { opacity: 1; }
+
+  /* FORM */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 540px;
+  }
+
+  .form-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .form-group {
+    margin-bottom: 1.25rem;
+  }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+
+  input, textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    padding: 0.75rem 1rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    border-color: var(--gold);
+  }
+
+  select option { background: var(--surface2); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.75rem;
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+  }
+
+  .btn-gold {
+    background: var(--gold);
+    color: #0a0a0f;
+  }
+
+  .btn-gold:hover { background: var(--gold-light); }
+
+  .btn-outline {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-outline:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  .btn-red {
+    background: none;
+    border: 1px solid var(--red);
+    color: var(--red);
+  }
+
+  .btn-red:hover { background: rgba(224,82,82,0.1); }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+
+  #toast.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  #toast.success { background: var(--green); color: #0a0a0f; }
+  #toast.error { background: var(--red); color: #fff; }
+  #toast.info { background: var(--blue); color: #fff; }
+
+  /* TABLE */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  th {
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+    vertical-align: middle;
+  }
+
+  tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  .badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .badge-blue { background: rgba(82,132,224,0.15); color: var(--blue); }
+
+  /* LOADING */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--text-muted);
+    padding: 4rem;
+    font-size: 0.9rem;
+  }
+
+  .spinner {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* EMPTY */
+  .empty {
+    text-align: center;
+    padding: 4rem;
+    color: var(--text-muted);
+  }
+
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 2.5rem 0;
+  }
+
+  /* TWO COL */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* SEARCH BAR */
+  .search-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+
+  .search-row input { flex: 1; }
+
+  /* IMPORT HIGHLIGHT */
+  .import-box {
+    background: linear-gradient(135deg, rgba(201,168,76,0.06), rgba(201,168,76,0.02));
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+
+  .import-box .import-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--gold);
+    margin-bottom: 0.4rem;
+  }
+
+  .import-box p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+  }
+
+  /* STAR */
+  .stars { color: var(--gold); letter-spacing: 2px; }
+
+  /* ACTIONS ROW */
+  .actions { display: flex; gap: 0.5rem; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 480px;
+    max-width: 90vw;
+    transform: scale(0.95);
+    transition: transform 0.25s;
+  }
+
+  .modal-overlay.open .modal { transform: scale(1); }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+
+  .modal-close:hover { color: var(--text); }
+
+  @media (max-width: 768px) {
+    header { padding: 1rem 1.5rem; }
+    main { padding: 2rem 1.5rem; }
+    .two-col { grid-template-columns: 1fr; }
+    .page-title { font-size: 2rem; }
+    nav button { font-size: 0.75rem; padding: 0.4rem 0.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Ki<span>no</span></div>
+  <nav>
+    <button class="active" onclick="showSection('populares')">Em Cartaz</button>
+    <button onclick="showSection('filmes')">Meu Catálogo</button>
+    <button onclick="showSection('usuarios')">Usuários</button>
+    <button onclick="showSection('avaliacoes')">Avaliações</button>
+    <button onclick="showSection('wishlist')">Lista de Desejos</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- POPULARES -->
+  <section id="sec-populares" class="section active">
+    <div class="page-title">Em <em>Cartaz</em></div>
+    <div class="page-subtitle">Filmes populares em tempo real via TMDB · Importe para seu catálogo</div>
+
+    <div class="import-box">
+      <div class="import-title">↓ Importar por ID da TMDB</div>
+      <p>Insira o ID numérico do filme na TMDB (ex: 550 = Fight Club, 27205 = Inception)</p>
+      <div style="display:flex;gap:0.75rem;">
+        <input type="number" id="tmdb-import-id" placeholder="ID do filme na TMDB" style="max-width:280px;">
+        <button class="btn btn-gold" onclick="importarFilme()">Importar</button>
+      </div>
+    </div>
+
+    <div id="populares-grid" class="grid">
+      <div class="loading"><div class="spinner"></div> Buscando filmes populares...</div>
+    </div>
+  </section>
+
+  <!-- MEU CATÁLOGO -->
+  <section id="sec-filmes" class="section">
+    <div class="page-title">Meu <em>Catálogo</em></div>
+    <div class="page-subtitle">Filmes salvos no banco de dados local</div>
+
+    <div class="two-col">
+      <div>
+        <div class="search-row">
+          <input type="text" id="busca-titulo" placeholder="Buscar por título...">
+          <button class="btn btn-outline" onclick="buscarPorTitulo()">Buscar</button>
+          <button class="btn btn-outline" onclick="carregarFilmes()">Todos</button>
+        </div>
+        <div id="filmes-lista"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title">Cadastrar Filme</div>
+        <div class="form-group">
+          <label>Título *</label>
+          <input type="text" id="f-titulo" placeholder="Nome do filme">
+        </div>
+        <div class="form-group">
+          <label>Sinopse</label>
+          <textarea id="f-sinopse" rows="3" placeholder="Descrição..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Ano de Lançamento</label>
+          <input type="number" id="f-ano" placeholder="2024">
+        </div>
+        <div class="form-group">
+          <label>Gênero</label>
+          <input type="text" id="f-genero" placeholder="Ação, Drama, Comédia...">
+        </div>
+        <div class="form-group">
+          <label>ID do Diretor (opcional)</label>
+          <input type="number" id="f-diretor" placeholder="ID do diretor cadastrado">
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="cadastrarFilme()">Cadastrar Filme</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- USUÁRIOS -->
+  <section id="sec-usuarios" class="section">
+    <div class="page-title"><em>Usuários</em></div>
+    <div class="page-subtitle">Gerencie os usuários do sistema</div>
+
+    <div class="two-col">
+      <div>
+        <div id="usuarios-lista"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title">Novo Usuário</div>
+        <div class="form-group">
+          <label>Nome *</label>
+          <input type="text" id="u-nome" placeholder="Nome completo">
+        </div>
+        <div class="form-group">
+          <label>Email *</label>
+          <input type="email" id="u-email" placeholder="email@exemplo.com">
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="cadastrarUsuario()">Cadastrar Usuário</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AVALIAÇÕES -->
+  <section id="sec-avaliacoes" class="section">
+    <div class="page-title"><em>Avaliações</em></div>
+    <div class="page-subtitle">Registre e consulte avaliações de filmes</div>
+
+    <div class="two-col">
+      <div>
+        <div class="form-card" style="margin-bottom:2rem">
+          <div class="form-title">Buscar Avaliações</div>
+          <div class="form-group">
+            <label>Por Filme (ID)</label>
+            <div style="display:flex;gap:0.5rem">
+              <input type="number" id="av-filme-id" placeholder="ID do filme">
+              <button class="btn btn-outline" onclick="buscarAvaliacoesPorFilme()">Buscar</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Por Usuário (ID)</label>
+            <div style="display:flex;gap:0.5rem">
+              <input type="number" id="av-usuario-id" placeholder="ID do usuário">
+              <button class="btn btn-outline" onclick="buscarAvaliacoesPorUsuario()">Buscar</button>
+            </div>
+          </div>
+        </div>
+        <div id="avaliacoes-lista"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title">Nova Avaliação</div>
+        <div class="form-group">
+          <label>ID do Filme *</label>
+          <input type="number" id="av-novo-filme" placeholder="ID do filme">
+        </div>
+        <div class="form-group">
+          <label>ID do Usuário *</label>
+          <input type="number" id="av-novo-usuario" placeholder="ID do usuário">
+        </div>
+        <div class="form-group">
+          <label>Nota (1 a 10) *</label>
+          <input type="number" id="av-nota" min="1" max="10" placeholder="8">
+        </div>
+        <div class="form-group">
+          <label>Comentário</label>
+          <textarea id="av-comentario" rows="3" placeholder="O que você achou?"></textarea>
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="cadastrarAvaliacao()">Enviar Avaliação</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTA DE DESEJOS -->
+  <section id="sec-wishlist" class="section">
+    <div class="page-title">Lista de <em>Desejos</em></div>
+    <div class="page-subtitle">Filmes que você quer assistir</div>
+
+    <div class="two-col">
+      <div>
+        <div style="display:flex;gap:0.75rem;margin-bottom:1.5rem">
+          <select id="wish-usuario-id" style="flex:1">
+            <option value="">Selecione um usuário...</option>
+          </select>
+          <button class="btn btn-outline" onclick="carregarWishlist()">Ver Lista</button>
+        </div>
+        <div id="wishlist-lista"></div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title">Adicionar à Lista</div>
+        <div class="form-group">
+          <label>Usuário *</label>
+          <select id="wish-novo-usuario">
+            <option value="">Selecione um usuário...</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filme *</label>
+          <select id="wish-novo-filme">
+            <option value="">Selecione um filme...</option>
+          </select>
+        </div>
+        <button class="btn btn-gold" style="width:100%" onclick="adicionarWishlist()">Adicionar</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL DETALHES -->
+<div class="modal-overlay" id="modal-overlay" onclick="fecharModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-titulo">Detalhes</div>
+      <button class="modal-close" onclick="fecharModalBtn()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+
+// ── NAVEGAÇÃO ──────────────────────────────────────────
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  event.target.classList.add('active');
+
+  if (name === 'populares') carregarPopulares();
+  if (name === 'filmes') carregarFilmes();
+  if (name === 'usuarios') carregarUsuarios();
+  if (name === 'wishlist') popularSelectsWishlist();
+}
+
+// ── TOAST ──────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  setTimeout(() => t.className = '', 6000);
+}
+
+// ── MODAL ──────────────────────────────────────────────
+function abrirModal(titulo, html) {
+  document.getElementById('modal-titulo').textContent = titulo;
+  document.getElementById('modal-body').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function fecharModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) fecharModalBtn();
+}
+
+function fecharModalBtn() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ── POPULARES ──────────────────────────────────────────
+async function carregarPopulares() {
+  const grid = document.getElementById('populares-grid');
+  grid.innerHTML = '<div class="loading"><div class="spinner"></div> Buscando filmes populares...</div>';
+  try {
+    const res = await fetch(`${API}/filmes/populares`);
+    const filmes = await res.json();
+    if (!filmes.length) { grid.innerHTML = '<div class="empty"><div class="empty-icon">🎬</div>Nenhum filme encontrado</div>'; return; }
+    grid.innerHTML = filmes.map(f => `
+      <div class="movie-card">
+        <div class="movie-poster">
+          ${f.posterUrl ? `<img src="${f.posterUrl}" alt="${f.titulo}" loading="lazy">` : '🎬'}
+        </div>
+        <button class="add-btn" title="Importar" onclick="importarFilmeId(${f.tmdbId})">+</button>
+        <div class="movie-info">
+          <div class="movie-title">${f.titulo}</div>
+          ${f.notaTmdb ? `<div class="movie-rating">★ ${f.notaTmdb.toFixed(1)}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    grid.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>Erro ao conectar com a API. Certifique-se que o servidor está rodando.</div>';
+  }
+}
+
+async function importarFilme() {
+  const id = document.getElementById('tmdb-import-id').value;
+  if (!id) { toast('Informe o ID do filme', 'error'); return; }
+  await importarFilmeId(id);
+}
+
+async function importarFilmeId(tmdbId) {
+  toast('Importando filme...', 'info');
+  try {
+    const res = await fetch(`${API}/filmes/importar/${tmdbId}`, { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      toast(`"${data.titulo}" importado com sucesso!`, 'success');
+    } else if (res.status === 502) {
+      toast(`⚠️ ${data.erro}`, 'error');
+    } else {
+      toast(`Erro: ${data.erro || 'Falha ao importar'}`, 'error');
+    }
+  } catch(e) { toast('Erro de conexão com o servidor', 'error'); }
+}
+
+// ── FILMES ─────────────────────────────────────────────
+async function carregarFilmes() {
+  const lista = document.getElementById('filmes-lista');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div> Carregando...</div>';
+  try {
+    const res = await fetch(`${API}/filmes`);
+    const filmes = await res.json();
+    renderFilmes(filmes, lista);
+  } catch(e) {
+    lista.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>Erro ao carregar filmes</div>';
+  }
+}
+
+async function buscarPorTitulo() {
+  const titulo = document.getElementById('busca-titulo').value;
+  if (!titulo) { carregarFilmes(); return; }
+  const lista = document.getElementById('filmes-lista');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div> Buscando...</div>';
+  try {
+    const res = await fetch(`${API}/filmes/buscar?titulo=${encodeURIComponent(titulo)}`);
+    const filmes = await res.json();
+    renderFilmes(filmes, lista);
+  } catch(e) { lista.innerHTML = '<div class="empty">Erro na busca</div>'; }
+}
+
+function renderFilmes(filmes, container) {
+  if (!filmes.length) { container.innerHTML = '<div class="empty"><div class="empty-icon">🎬</div>Nenhum filme encontrado</div>'; return; }
+  container.innerHTML = `
+    <table>
+      <thead><tr><th>#</th><th>Título</th><th>Gênero</th><th>Nota</th><th></th></tr></thead>
+      <tbody>
+        ${filmes.map(f => `
+          <tr>
+            <td style="color:var(--text-muted);font-size:0.8rem">${f.id}</td>
+            <td>
+              <div style="font-weight:500">${f.titulo}</div>
+              ${f.nomeDiretor ? `<div style="font-size:0.78rem;color:var(--text-muted)">${f.nomeDiretor}</div>` : ''}
+            </td>
+            <td>${f.genero ? `<span class="badge badge-blue">${f.genero}</span>` : '—'}</td>
+            <td>${f.mediaAvaliacoes ? `<span class="movie-rating">★ ${f.mediaAvaliacoes.toFixed(1)}</span>` : '—'}</td>
+            <td>
+              <div class="actions">
+                <button class="btn btn-red" style="padding:0.35rem 0.75rem;font-size:0.78rem" onclick="deletarFilme(${f.id})">Remover</button>
+              </div>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>`;
+}
+
+async function cadastrarFilme() {
+  const titulo = document.getElementById('f-titulo').value;
+  if (!titulo) { toast('Título é obrigatório', 'error'); return; }
+  const body = {
+    titulo,
+    sinopse: document.getElementById('f-sinopse').value,
+    anoLancamento: parseInt(document.getElementById('f-ano').value) || null,
+    genero: document.getElementById('f-genero').value,
+    diretorId: parseInt(document.getElementById('f-diretor').value) || null
+  };
+  try {
+    const res = await fetch(`${API}/filmes`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+    if (res.ok) {
+      toast('Filme cadastrado!', 'success');
+      ['f-titulo','f-sinopse','f-ano','f-genero','f-diretor'].forEach(id => document.getElementById(id).value = '');
+      carregarFilmes();
+    } else { toast('Erro ao cadastrar', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+async function deletarFilme(id) {
+  if (!confirm('Remover este filme?')) return;
+  try {
+    const res = await fetch(`${API}/filmes/${id}`, { method:'DELETE' });
+    if (res.ok) { toast('Filme removido', 'success'); carregarFilmes(); }
+    else { toast('Erro ao remover', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+// ── USUÁRIOS ───────────────────────────────────────────
+async function carregarUsuarios() {
+  const lista = document.getElementById('usuarios-lista');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div> Carregando...</div>';
+  try {
+    const res = await fetch(`${API}/usuarios`);
+    const usuarios = await res.json();
+    if (!usuarios.length) { lista.innerHTML = '<div class="empty"><div class="empty-icon">👤</div>Nenhum usuário cadastrado</div>'; return; }
+    lista.innerHTML = `
+      <table>
+        <thead><tr><th>#</th><th>Nome</th><th>Email</th><th></th></tr></thead>
+        <tbody>
+          ${usuarios.map(u => `
+            <tr>
+              <td style="color:var(--text-muted);font-size:0.8rem">${u.id}</td>
+              <td>${u.nome}</td>
+              <td style="color:var(--text-muted)">${u.email}</td>
+              <td>
+                <button class="btn btn-red" style="padding:0.35rem 0.75rem;font-size:0.78rem" onclick="deletarUsuario(${u.id})">Remover</button>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  } catch(e) {
+    lista.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>Erro ao carregar usuários</div>';
+  }
+}
+
+async function cadastrarUsuario() {
+  const nome = document.getElementById('u-nome').value;
+  const email = document.getElementById('u-email').value;
+  if (!nome || !email) { toast('Nome e email são obrigatórios', 'error'); return; }
+  try {
+    const res = await fetch(`${API}/usuarios`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ nome, email }) });
+    if (res.ok) {
+      toast('Usuário cadastrado!', 'success');
+      document.getElementById('u-nome').value = '';
+      document.getElementById('u-email').value = '';
+      carregarUsuarios();
+    } else {
+      const err = await res.text();
+      toast('Erro: ' + (err || 'Falha ao cadastrar'), 'error');
+    }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+async function deletarUsuario(id) {
+  if (!confirm('Remover este usuário?')) return;
+  try {
+    const res = await fetch(`${API}/usuarios/${id}`, { method:'DELETE' });
+    if (res.ok) { toast('Usuário removido', 'success'); carregarUsuarios(); }
+    else { toast('Erro ao remover', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+// ── AVALIAÇÕES ─────────────────────────────────────────
+async function buscarAvaliacoesPorFilme() {
+  const id = document.getElementById('av-filme-id').value;
+  if (!id) { toast('Informe o ID do filme', 'error'); return; }
+  await buscarAvaliacoes(`${API}/avaliacoes/filme/${id}`);
+}
+
+async function buscarAvaliacoesPorUsuario() {
+  const id = document.getElementById('av-usuario-id').value;
+  if (!id) { toast('Informe o ID do usuário', 'error'); return; }
+  await buscarAvaliacoes(`${API}/avaliacoes/usuario/${id}`);
+}
+
+async function buscarAvaliacoes(url) {
+  const lista = document.getElementById('avaliacoes-lista');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const res = await fetch(url);
+    const avs = await res.json();
+    if (!avs.length) { lista.innerHTML = '<div class="empty"><div class="empty-icon">⭐</div>Nenhuma avaliação encontrada</div>'; return; }
+    lista.innerHTML = avs.map(a => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:0.75rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+          <div style="font-weight:500">${a.tituloFilme}</div>
+          <div class="movie-rating">★ ${a.nota}/10</div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.35rem">por ${a.nomeUsuario}</div>
+        ${a.comentario ? `<div style="font-size:0.88rem;color:var(--text)">${a.comentario}</div>` : ''}
+        <button class="btn btn-red" style="padding:0.25rem 0.65rem;font-size:0.75rem;margin-top:0.75rem" onclick="deletarAvaliacao(${a.id})">Remover</button>
+      </div>
+    `).join('');
+  } catch(e) { lista.innerHTML = '<div class="empty">Erro ao carregar avaliações</div>'; }
+}
+
+async function cadastrarAvaliacao() {
+  const filmeId = parseInt(document.getElementById('av-novo-filme').value);
+  const usuarioId = parseInt(document.getElementById('av-novo-usuario').value);
+  const nota = parseInt(document.getElementById('av-nota').value);
+  const comentario = document.getElementById('av-comentario').value;
+  if (!filmeId || !usuarioId || !nota) { toast('Filme, usuário e nota são obrigatórios', 'error'); return; }
+  try {
+    const res = await fetch(`${API}/avaliacoes`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ filmeId, usuarioId, nota, comentario }) });
+    if (res.ok) {
+      toast('Avaliação enviada!', 'success');
+      ['av-novo-filme','av-novo-usuario','av-nota','av-comentario'].forEach(id => document.getElementById(id).value = '');
+    } else { toast('Erro ao enviar avaliação', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+async function deletarAvaliacao(id) {
+  try {
+    const res = await fetch(`${API}/avaliacoes/${id}`, { method:'DELETE' });
+    if (res.ok) { toast('Avaliação removida', 'success'); }
+    else { toast('Erro ao remover', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+// ── WISHLIST ───────────────────────────────────────────
+async function popularSelectsWishlist() {
+  try {
+    const [resU, resF] = await Promise.all([
+      fetch(`${API}/usuarios`),
+      fetch(`${API}/filmes`)
+    ]);
+    const usuarios = await resU.json();
+    const filmes = await resF.json();
+
+    const selects = ['wish-usuario-id', 'wish-novo-usuario'];
+    selects.forEach(id => {
+      const sel = document.getElementById(id);
+      sel.innerHTML = '<option value="">Selecione um usuário...</option>';
+      usuarios.forEach(u => {
+        sel.innerHTML += `<option value="${u.id}">${u.nome} (${u.email})</option>`;
+      });
+    });
+
+    const selFilme = document.getElementById('wish-novo-filme');
+    selFilme.innerHTML = '<option value="">Selecione um filme...</option>';
+    filmes.forEach(f => {
+      selFilme.innerHTML += `<option value="${f.id}">${f.titulo}</option>`;
+    });
+  } catch(e) {
+    toast('Erro ao carregar dados para a lista', 'error');
+  }
+}
+
+async function carregarWishlist() {
+  const id = document.getElementById('wish-usuario-id').value;
+  if (!id) { toast('Selecione um usuário', 'error'); return; }
+  const lista = document.getElementById('wishlist-lista');
+  lista.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try {
+    const res = await fetch(`${API}/lista-desejos/usuario/${id}`);
+    const items = await res.json();
+    if (!items.length) { lista.innerHTML = '<div class="empty"><div class="empty-icon">🎯</div>Lista vazia</div>'; return; }
+    lista.innerHTML = items.map(item => `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:1rem">
+        ${item.posterUrl ? `<img src="${item.posterUrl}" style="width:48px;height:72px;object-fit:cover;border-radius:4px">` : '<div style="width:48px;height:72px;background:var(--surface2);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.5rem">🎬</div>'}
+        <div style="flex:1">
+          <div style="font-weight:500">${item.tituloFilme}</div>
+          <div style="font-size:0.8rem;color:var(--text-muted)">${item.nomeUsuario}</div>
+        </div>
+        <button class="btn btn-red" style="padding:0.35rem 0.75rem;font-size:0.78rem" onclick="removerWishlist(${item.id})">Remover</button>
+      </div>
+    `).join('');
+  } catch(e) { lista.innerHTML = '<div class="empty">Erro ao carregar lista</div>'; }
+}
+
+async function adicionarWishlist() {
+  const usuarioId = parseInt(document.getElementById('wish-novo-usuario').value);
+  const filmeId = parseInt(document.getElementById('wish-novo-filme').value);
+  if (!usuarioId || !filmeId) { toast('Selecione usuário e filme', 'error'); return; }
+  try {
+    const res = await fetch(`${API}/lista-desejos`, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ usuarioId, filmeId }) });
+    if (res.ok) {
+      toast('Adicionado à lista!', 'success');
+      document.getElementById('wish-novo-usuario').value = '';
+      document.getElementById('wish-novo-filme').value = '';
+    } else {
+      const err = await res.text();
+      toast('Erro: ' + (err || 'Falha ao adicionar'), 'error');
+    }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+async function removerWishlist(id) {
+  try {
+    const res = await fetch(`${API}/lista-desejos/${id}`, { method:'DELETE' });
+    if (res.ok) { toast('Removido da lista', 'success'); }
+    else { toast('Erro ao remover', 'error'); }
+  } catch(e) { toast('Erro de conexão', 'error'); }
+}
+
+// ── INIT ───────────────────────────────────────────────
+carregarPopulares();
+</script>
+</body>
+</html>
