@@ -64,4 +64,4 @@ O banco tem 5 tabelas: `filmes`, `diretores`, `usuarios`, `avaliacoes` e `lista_
 
 ---
 
-Feito por Luiz Filipe — Projeto Integrador, Programação de Sistemas II
+Feito por Luiz Filipe Batista — Projeto Integrador, Programação de Sistemas II
